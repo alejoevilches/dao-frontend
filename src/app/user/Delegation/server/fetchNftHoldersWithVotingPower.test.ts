@@ -13,6 +13,10 @@ vi.mock('@/lib/constants', async importOriginal => ({
   DELEGATES_DENYLIST: [DENIED.toLowerCase()],
 }))
 vi.mock('@/lib/rns', () => ({ resolveRnsDomain: () => Promise.resolve(null) }))
+// A different name from the one in Blockscout's list, to tell the two sources apart
+vi.mock('@/lib/rns.server', () => ({
+  resolveAddressToName: () => Promise.resolve({ name: 'verified.rsk', degraded: false }),
+}))
 vi.mock('@/lib/viemPublicClient', () => ({
   publicClient: {
     multicall: ({ contracts }: { contracts: { args: [string] }[] }) =>
@@ -37,6 +41,12 @@ describe('getCachedNftHoldersShepherds', () => {
     const holders = await getCachedNftHoldersShepherds()
 
     expect(holders.map(h => h.address)).toEqual([KEPT])
-    expect(holders[0]).toMatchObject({ RNS: 'puddii.rsk', votingPower: 100 })
+    expect(holders[0]).toMatchObject({ votingPower: 100 })
+  })
+
+  it('names holders through the RNS lookup, not the unverified name in Blockscout list', async () => {
+    const holders = await getCachedNftHoldersShepherds()
+
+    expect(holders[0].RNS).toBe('verified.rsk')
   })
 })
